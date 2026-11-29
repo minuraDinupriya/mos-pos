@@ -353,26 +353,63 @@ function receiptTotals(order) {
   return totals;
 }
 
-function showReceipt(root, order) {
-  const dialog = createDialog(root, `Receipt ${order.id}`, true);
-  const info = element('p', 'management-dialog-copy');
-  info.append(order.customer?.name ?? 'Walk-in', ' · ', orderTime(order.createdAt));
-  const close = closeButton(dialog, 'Close receipt');
+function showOrderDialog(root, order, receiptId) {
+  const title = order ? `Receipt ${order.id}` : 'Receipt unavailable';
+  const dialog = createDialog(root, title, Boolean(order));
+  const close = button('Close receipt');
   close.autofocus = true;
-  const lines = order.lines.map((line) => [
-    element('strong', '', line.name),
-    String(line.quantity),
-    formatMoney(line.priceCents),
-    `${line.discountPercent}%`,
-    formatMoney(line.totalCents),
-  ]);
-  dialog.append(
-    info,
-    table('Receipt items', ['Item', 'Qty', 'Unit price', 'Discount', 'Total'], lines),
-    receiptTotals(order),
-    dialogActions(close),
-  );
+  let closing = false;
+  function returnToOrders() {
+    if (closing) return;
+    closing = true;
+    if (history.state?.mosPosReceiptFromList === receiptId) {
+      history.back();
+    } else {
+      location.replace('#orders');
+    }
+  }
+  close.addEventListener('click', returnToOrders);
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    returnToOrders();
+  });
+
+  if (order) {
+    const info = element('p', 'management-dialog-copy');
+    info.append(order.customer?.name ?? 'Walk-in', ' · ', orderTime(order.createdAt));
+    const lines = order.lines.map((line) => {
+      const item = element('div', 'management-receipt-item');
+      item.append(element('strong', '', line.name), element('small', 'management-record-code', line.code));
+      return [
+        item,
+        String(line.quantity),
+        formatMoney(line.priceCents),
+        `${line.discountPercent}%`,
+        formatMoney(line.totalCents),
+      ];
+    });
+    const contents = [
+      info,
+      table('Receipt items', ['Item', 'Qty', 'Unit price', 'Discount', 'Total'], lines),
+      receiptTotals(order),
+    ];
+    // Print a normal-flow copy so long receipts can span pages outside the scrollable dialog.
+    const printable = element('article', 'management-print-receipt');
+    printable.append(element('p', 'management-print-brand', 'MOS Burger POS'), element('h1', '', title),
+      ...contents.map((node) => node.cloneNode(true)));
+    dialog.after(printable);
+    dialog.addEventListener('close', () => printable.remove(), { once: true });
+    const print = button('Print receipt', 'primary');
+    print.addEventListener('click', () => window.print());
+    dialog.append(...contents, dialogActions(close, print));
+  } else {
+    const message = element('p', 'management-dialog-copy', 'This receipt is not saved in this browser.');
+    message.id = 'management-receipt-unavailable';
+    dialog.setAttribute('aria-describedby', message.id);
+    dialog.append(message, dialogActions(close));
+  }
   dialog.showModal();
+  return dialog;
 }
 
 function renderOrders(root, store) {
@@ -380,10 +417,28 @@ function renderOrders(root, store) {
   const header = heading('Order history', 'Look up completed sales and view their receipts.');
   const panel = element('section', 'panel management-panel');
   root.replaceChildren(header, panel);
+  const receiptLinks = new Map();
+  let openReceiptId = null;
+  let openDialog;
+
+  function syncReceipt(receiptId) {
+    if (receiptId === openReceiptId) return;
+    const previousId = openReceiptId;
+    openDialog?.close();
+    openReceiptId = receiptId;
+    if (receiptId) {
+      const order = orders.find((entry) => entry.id === receiptId);
+      openDialog = showOrderDialog(root, order, receiptId);
+    } else {
+      openDialog = undefined;
+      const focusTarget = receiptLinks.get(previousId) ?? header.querySelector('h1');
+      focusTarget.focus({ preventScroll: true });
+    }
+  }
 
   if (!orders.length) {
     panel.append(emptyState('No orders yet.', 'Go to checkout', '#checkout'));
-    return;
+    return syncReceipt;
   }
 
   const { toolbar, input: search, count } = searchBox('Search orders', 'Order ID or customer');
@@ -393,6 +448,7 @@ function renderOrders(root, store) {
   function updateResults() {
     const query = search.value.trim().toLocaleLowerCase();
     const found = orders.filter((order) => matches(query, order.id, order.customer?.name ?? 'Walk-in'));
+    receiptLinks.clear();
     count.textContent = resultCount(found.length, orders.length, 'order');
     if (!found.length) {
       results.replaceChildren(emptyState('No orders match your search.'));
@@ -400,9 +456,16 @@ function renderOrders(root, store) {
     }
 
     const rows = found.map((order) => {
-      const receipt = button('View receipt');
+      const receipt = element('a', 'button button-secondary', 'View receipt');
+      receipt.href = `#orders/${encodeURIComponent(order.id)}`;
       receipt.setAttribute('aria-label', `View receipt ${order.id}`);
-      receipt.addEventListener('click', () => showReceipt(root, order));
+      receipt.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        location.hash = receipt.hash;
+        history.replaceState({ ...history.state, mosPosReceiptFromList: order.id }, '');
+      });
+      receiptLinks.set(order.id, receipt);
       return [
         element('strong', '', order.id),
         orderTime(order.createdAt),
@@ -417,6 +480,7 @@ function renderOrders(root, store) {
 
   search.addEventListener('input', updateResults);
   updateResults();
+  return syncReceipt;
 }
 
 function renderReports(root, store) {
@@ -455,7 +519,7 @@ function renderReports(root, store) {
   root.replaceChildren(header, metrics, sellers);
 }
 
-export function renderManagement(root, route, store) {
+export function renderManagement(root, route, store, { receiptId = null } = {}) {
   switch (route) {
     case 'menu':
       renderDirectory(root, productDirectory(store));
@@ -463,9 +527,11 @@ export function renderManagement(root, route, store) {
     case 'customers':
       renderDirectory(root, customerDirectory(store));
       break;
-    case 'orders':
-      renderOrders(root, store);
-      break;
+    case 'orders': {
+      const syncReceipt = renderOrders(root, store);
+      syncReceipt(receiptId);
+      return syncReceipt;
+    }
     case 'reports':
       renderReports(root, store);
       break;

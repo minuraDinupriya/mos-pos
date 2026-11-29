@@ -1,14 +1,7 @@
 import { createCheckoutView } from './checkout.js';
 import { renderManagement } from './management.js';
 import { createStore, STORAGE_KEY } from './pos.js';
-
-const routes = new Map([
-  ['checkout', 'Checkout'],
-  ['menu', 'Menu'],
-  ['customers', 'Customers'],
-  ['orders', 'Orders'],
-  ['reports', 'Reports'],
-]);
+import { resolveRoute } from './routes.js';
 
 const main = document.querySelector('#main-content');
 const view = document.querySelector('#view');
@@ -19,31 +12,39 @@ const store = createStore({
 });
 const renderCheckout = createCheckoutView(store);
 
-function currentRoute() {
-  const requested = location.hash.slice(1);
-  return routes.has(requested) ? requested : 'checkout';
-}
+let renderedSection;
+let syncReceipt;
 
-function renderRoute({ focus = false } = {}) {
-  const route = currentRoute();
-  document.title = `${routes.get(route)} | MOS Burger POS`;
+function renderRoute({ focus = false, refresh = false } = {}) {
+  const { name, title, receiptId } = resolveRoute(location.hash);
+  document.title = `${title} | MOS Burger POS`;
 
   for (const link of navigation) {
-    if (link.dataset.route === route) {
+    if (link.dataset.route === name) {
       link.setAttribute('aria-current', 'page');
     } else {
       link.removeAttribute('aria-current');
     }
   }
 
-  view.replaceChildren();
   try {
-    if (route === 'checkout') {
+    if (!refresh && name === 'orders' && syncReceipt) {
+      syncReceipt(receiptId);
+      return;
+    }
+
+    view.toggleAttribute('data-route-entry', renderedSection !== name);
+    view.replaceChildren();
+    syncReceipt = undefined;
+    if (name === 'checkout') {
       renderCheckout(view);
     } else {
-      renderManagement(view, route, store);
+      syncReceipt = renderManagement(view, name, store, { receiptId });
     }
+    renderedSection = name;
   } catch (error) {
+    renderedSection = undefined;
+    syncReceipt = undefined;
     const message = document.createElement('section');
     message.className = 'panel empty-state';
     const heading = document.createElement('h1');
@@ -54,7 +55,7 @@ function renderRoute({ focus = false } = {}) {
     view.replaceChildren(message);
   }
 
-  if (focus) {
+  if (focus && !view.querySelector('dialog[open]')) {
     const heading = view.querySelector('h1');
     heading.tabIndex = -1;
     heading.focus();
@@ -69,7 +70,7 @@ document.querySelector('.skip-link').addEventListener('click', (event) => {
 window.addEventListener('hashchange', () => renderRoute({ focus: true }));
 window.addEventListener('storage', (event) => {
   if ((event.key === STORAGE_KEY || event.key === null) && !view.contains(document.activeElement)) {
-    renderRoute();
+    renderRoute({ refresh: true });
   }
 });
 
