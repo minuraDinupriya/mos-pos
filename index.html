@@ -1,53 +1,113 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <!-- Required meta tags -->
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <link rel="stylesheet" href="./asset/css/style.css" />
-
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css"
-          integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
-          crossorigin="anonymous"/>
-    <title>Login Page</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MOS Burger point-of-sale demo for taking orders and managing the menu, customers, and sales.">
+  <meta name="theme-color" content="#172d25">
+  <title>Checkout | MOS Burger POS</title>
+  <link rel="icon" type="image/png" href="./asset/images/f2.png">
+  <link rel="stylesheet" href="./asset/css/style.css">
+  <link rel="stylesheet" href="./asset/css/management.css">
+  <script type="module" src="./asset/js/app.js"></script>
 </head>
-<body style="background: url('./asset/images/shop.jpg') no-repeat center center fixed;
-            background-size: cover; filter: blur(0px); height: 100vh; margin: 0;">
-<div class="container-fluid login-container">
-    <div class="row justify-content-center align-items-center login-row">
-        <div class="col-md-4 login-form" style="background-color: rgba(255, 255, 255, 0.6); border-radius: 10px; padding: 20px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);">
-            <h2 class="text-center mb-4 font-weight-bold">Burger Shop POS System</h2>
-            <form id="loginForm">
-                <!-- Inside the existing form element -->
-                <div class="form-group">
-                    <label for="loginUsername" class="font-weight-bold">Username</label>
-                    <input type="text" class="form-control" id="loginUsername" placeholder="Enter your username"
-                           required/>
-                </div>
-                <div class="form-group">
-                    <label for="loginPassword" class="font-weight-bold">Password</label>
-                    <input type="password" class="form-control" id="loginPassword" placeholder="Enter your password"
-                           required/>
-                </div>
-                <button type="button" class="btn btn-primary btn-block" onclick="validateLogin()">Login</button>
-            </form>
-        </div>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <aside class="sidebar">
+    <a class="brand" href="#checkout" aria-label="MOS Burger POS home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>MOS Burger</strong><small>Point of sale</small></span>
+    </a>
+    <nav class="workspace-nav" aria-label="Point of sale">
+      <a href="#checkout" data-route="checkout"><span aria-hidden="true" class="nav-icon icon-checkout"></span>Checkout</a>
+      <a href="#menu" data-route="menu"><span aria-hidden="true" class="nav-icon icon-menu"></span>Menu</a>
+      <a href="#customers" data-route="customers"><span aria-hidden="true" class="nav-icon icon-customers"></span>Customers</a>
+      <a href="#orders" data-route="orders"><span aria-hidden="true" class="nav-icon icon-orders"></span>Orders</a>
+      <a href="#reports" data-route="reports"><span aria-hidden="true" class="nav-icon icon-reports"></span>Reports</a>
+    </nav>
+    <div class="workspace-note">
+      <strong>Demo workspace</strong>
+      <span>Data is saved in this browser.</span>
     </div>
-</div>
+  </aside>
 
-<script src="./asset/js/app.js"></script>
+  <main class="workspace" id="main-content" tabindex="-1">
+    <div id="view"></div>
+    <noscript><p class="panel">Enable JavaScript to use MOS Burger POS.</p></noscript>
+  </main>
 
-<!-- Bootstrap JS and jQuery -->
-<script src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
-        integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN"
-        crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/popper.js@1.12.9/dist/umd/popper.min.js"
-        integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q"
-        crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/js/bootstrap.min.js"
-        integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
-        crossorigin="anonymous"></script>
+  <template id="checkout-view">
+    <header class="view-heading">
+      <div>
+        <h1>Checkout</h1>
+        <p>Build an order from the menu and save a receipt.</p>
+      </div>
+      <button type="button" class="button button-secondary cart-jump" data-cart-jump>View order</button>
+    </header>
+
+    <div class="checkout-layout">
+      <section class="catalog" aria-labelledby="menu-heading">
+        <div class="panel catalog-header">
+          <div class="section-heading">
+            <h2 id="menu-heading">Menu</h2>
+            <span class="muted" data-menu-count role="status"></span>
+          </div>
+          <label class="field search-field">
+            <span class="visually-hidden">Search menu</span>
+            <input type="search" placeholder="Search by name or item code" autocomplete="off" data-menu-search>
+          </label>
+          <div class="categories" role="group" aria-label="Menu categories" data-categories></div>
+        </div>
+        <div class="product-grid" data-products></div>
+        <div class="pagination" aria-label="Menu pages" data-pagination hidden>
+          <button class="button button-secondary" type="button" data-previous>Previous</button>
+          <span class="muted" data-page></span>
+          <button class="button button-secondary" type="button" data-next>Next</button>
+        </div>
+      </section>
+
+      <section class="panel order-panel" aria-labelledby="cart-heading">
+        <div class="section-heading">
+          <h2 id="cart-heading" tabindex="-1">Current order</h2>
+          <span class="item-count" data-cart-count>0 items</span>
+        </div>
+        <label class="field customer-field">
+          Customer
+          <select data-customer></select>
+        </label>
+        <span class="visually-hidden" data-cart-announcement role="status"></span>
+        <div class="order-lines" data-cart-lines></div>
+        <dl class="order-totals">
+          <div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+          <div><dt>Discount</dt><dd data-discount></dd></div>
+          <div class="order-total"><dt>Total</dt><dd data-total></dd></div>
+        </dl>
+        <button class="button button-primary complete-order" type="button" data-complete>Complete order</button>
+        <p class="order-note">Demo order. No payment is collected.</p>
+        <div data-checkout-status class="checkout-status" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+  </template>
+
+  <template id="product-card">
+    <article class="product-card">
+      <div class="product-image">
+        <img alt="" width="160" height="105" decoding="async" draggable="false">
+        <span class="discount-tag" data-promotion hidden></span>
+      </div>
+      <div class="product-content">
+        <p class="product-meta" data-product-code></p>
+        <h3 data-product-name></h3>
+        <div class="product-actions">
+          <div class="product-price">
+            <strong data-product-price></strong>
+            <del data-original-price hidden></del>
+          </div>
+          <button type="button" class="button add-button"><span aria-hidden="true">+</span></button>
+        </div>
+      </div>
+    </article>
+  </template>
 </body>
 </html>
-
