@@ -167,6 +167,20 @@ test('empty checkout and stale customer or product choices leave order history u
   assert.deepEqual(store.read().orders, []);
 });
 
+test('checkout requires renewed confirmation when the saved menu changes the displayed total', () => {
+  const storage = memoryStorage();
+  const store = createStore(storage);
+  const product = store.read().products[0];
+  const items = [{ productId: product.id, quantity: 1 }];
+  createStore(storage).saveProduct({ ...product, priceCents: product.priceCents + 100 });
+
+  assert.throws(() => store.placeOrder({ items, expectedTotalCents: product.priceCents }), /total changed/);
+  assert.deepEqual(store.read().orders, []);
+  const order = store.placeOrder({ items, expectedTotalCents: product.priceCents + 100 });
+  assert.equal(order.id, 'O1001');
+  assert.equal(order.totalCents, product.priceCents + 100);
+});
+
 test('sales reports use the saved discounted totals and group by product identity', () => {
   const store = createStore(memoryStorage());
   const product = store.saveProduct(menuItem);

@@ -1,0 +1,247 @@
+.management-heading > .button {
+  align-self: center;
+}
+
+.panel.management-panel {
+  padding: 0;
+}
+
+.management-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem;
+}
+
+.management-toolbar .management-field {
+  flex: 1;
+  max-width: 24rem;
+  min-width: 0;
+}
+
+.management-count {
+  color: var(--muted);
+  flex-shrink: 0;
+  padding-block: 0.625rem;
+  font-size: 0.875rem;
+}
+
+.management-feedback,
+.management-error {
+  margin: 0;
+}
+
+.management-feedback:not(:empty) {
+  margin: 0 1.25rem 1rem;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  padding: 0.65rem 0.875rem;
+}
+
+.management-error:not(:empty) {
+  border: 1px solid currentColor;
+  border-radius: calc(var(--radius) / 2);
+  color: var(--danger);
+  padding: 0.65rem 0.875rem;
+}
+
+.management-table-scroll {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.management-table-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.management-table {
+  width: 100%;
+  min-width: 34rem;
+}
+
+.management-table td :is(strong, time) {
+  font-weight: 600;
+}
+
+.management-table td strong {
+  overflow-wrap: anywhere;
+}
+
+.management-table td time,
+.management-record-code {
+  white-space: nowrap;
+}
+
+.management-record-code {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.management-row-actions {
+  display: flex;
+  justify-content: end;
+  gap: 0.375rem;
+}
+
+.management-table th:last-child,
+.management-table td:last-child {
+  text-align: right;
+}
+
+.management-panel .management-empty {
+  padding: 2rem 1.25rem;
+}
+
+.management-empty p {
+  margin: 0;
+}
+
+.management-empty .button {
+  margin-top: 0.75rem;
+}
+
+.management-dialog {
+  width: min(100% - 2rem, 30rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.375rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.management-dialog-wide {
+  width: min(100% - 2rem, 44rem);
+}
+
+.management-dialog::backdrop {
+  background: rgb(12 29 26 / 55%);
+}
+
+.management-dialog h2,
+.management-panel-heading h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.management-form,
+.management-form-fields {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.management-form,
+.management-dialog-copy {
+  margin: 1rem 0 0;
+}
+
+.management-dialog-copy {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.management-dialog > .management-error:not(:empty) {
+  margin-top: 0.875rem;
+}
+
+.management-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+.management-dialog > .management-dialog-actions {
+  margin-top: 1.25rem;
+}
+
+.management-dialog .management-table-scroll {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.management-dialog .management-table {
+  min-width: 28rem;
+}
+
+.management-receipt-totals {
+  width: min(100%, 19rem);
+  margin: 1rem 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.management-receipt-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.375rem;
+}
+
+.management-receipt-totals dd {
+  margin: 0;
+  text-align: right;
+}
+
+.management-receipt-totals > div:last-child {
+  margin-top: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+
+.management-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.875rem;
+  margin: 0 0 1.25rem;
+}
+
+.management-metric dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.management-metric dd {
+  margin: 0.4rem 0 0;
+  font-size: clamp(1.125rem, 2.2vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.management-panel-heading {
+  padding: 1.125rem 1.25rem;
+}
+
+.management-panel-heading p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.management-panel-heading + .management-table-scroll .management-table {
+  min-width: 0;
+}
+
+@media (max-width: 33rem) {
+  .management-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .management-toolbar .management-field {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .management-count {
+    padding: 0;
+  }
+}

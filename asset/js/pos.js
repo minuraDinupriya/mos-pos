@@ -283,11 +283,14 @@ export function createStore(storage) {
       writeState(state);
     },
 
-    placeOrder({ items, customerId }) {
+    placeOrder({ items, customerId, expectedTotalCents }) {
       const state = readState();
       const cart = calculateCart(state.products, items);
       if (!cart.lines.length) {
         throw new Error('Add an item before completing the order.');
+      }
+      if (expectedTotalCents !== undefined && expectedTotalCents !== cart.totalCents) {
+        throw new Error('The order total changed. Review the updated total and try again.');
       }
 
       const customer = customerId
