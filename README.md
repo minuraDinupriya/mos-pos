@@ -16,9 +16,9 @@ Open the app at the default local address. Set the `PORT` environment variable b
 
 ## Demo walkthrough
 
-1. In **Checkout**, search the menu or filter by category. Add items and adjust their quantities. The cart applies each item's discount and shows the total in LKR.
+1. In **Checkout**, search the menu or filter by category. Each selected item shows its quantity in the order. On smaller screens, **View order** displays the discounted total in LKR and jumps to the cart.
 2. Choose a saved customer or keep the order as a walk-in, then select **Complete order** to save a demo receipt.
-3. Open **Orders** to view the receipt and **Reports** to see sales totals from completed orders.
+3. Select **View receipt** to open the saved order. Each receipt has a direct link that can be reopened in the same browser profile. Select **Print receipt** for a print-friendly copy. Open **Reports** to see totals from completed orders.
 4. Edit a product in **Menu** or add a customer in **Customers**, then reload. Changes persist in browser storage. Open the earlier receipt to see the item names and prices at the time of sale.
 
 ## Code structure

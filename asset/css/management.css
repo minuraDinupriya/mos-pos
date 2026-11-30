@@ -123,6 +123,26 @@
   background: rgb(12 29 26 / 55%);
 }
 
+@media screen and (prefers-reduced-motion: no-preference) {
+  .management-dialog[open] {
+    animation: management-dialog-entry 160ms ease-out;
+  }
+
+  .management-dialog[open]::backdrop {
+    animation: management-backdrop-entry 160ms ease-out;
+  }
+}
+
+@keyframes management-dialog-entry {
+  from { opacity: 0; transform: translateY(0.375rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes management-backdrop-entry {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .management-dialog h2,
 .management-panel-heading h2 {
   margin: 0;
@@ -169,6 +189,11 @@
 
 .management-dialog .management-table {
   min-width: 28rem;
+}
+
+.management-receipt-item {
+  display: grid;
+  gap: 0.2rem;
 }
 
 .management-receipt-totals {
@@ -228,6 +253,84 @@
 
 .management-panel-heading + .management-table-scroll .management-table {
   min-width: 0;
+}
+
+.management-print-receipt {
+  display: none;
+}
+
+@media print {
+  body:has(.management-dialog[open] + .management-print-receipt) {
+    background: #fff;
+    color: #000;
+  }
+
+  body:has(.management-dialog[open] + .management-print-receipt) > :not(.workspace),
+  #view:has(.management-dialog[open] + .management-print-receipt) > :not(.management-print-receipt),
+  .management-dialog::backdrop {
+    display: none;
+  }
+
+  .workspace:has(.management-dialog[open] + .management-print-receipt) {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  #view:has(.management-dialog[open] + .management-print-receipt) {
+    max-width: none;
+    animation: none;
+  }
+
+  .management-dialog[open] + .management-print-receipt {
+    display: block;
+    font-size: 10pt;
+  }
+
+  .management-print-receipt h1 {
+    margin: 0;
+    font-size: 18pt;
+    break-after: avoid;
+  }
+
+  .management-print-brand {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+    break-after: avoid;
+  }
+
+  .management-print-receipt .management-dialog-copy {
+    margin: 0.375rem 0 1rem;
+  }
+
+  .management-print-receipt .management-table-scroll {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .management-print-receipt .management-table {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .management-print-receipt .management-table thead {
+    display: table-header-group;
+  }
+
+  .management-print-receipt .management-table tr,
+  .management-print-receipt .management-receipt-totals {
+    break-inside: avoid;
+  }
+
+  .management-print-receipt .management-table :is(th, td) {
+    padding: 0.375rem;
+  }
+
+  .management-print-receipt .management-table th {
+    background: transparent;
+    color: #000;
+  }
 }
 
 @media (max-width: 33rem) {

@@ -43,7 +43,6 @@
         <h1>Checkout</h1>
         <p>Build an order from the menu and save a receipt.</p>
       </div>
-      <button type="button" class="button button-secondary cart-jump" data-cart-jump>View order</button>
     </header>
 
     <div class="checkout-layout">
@@ -65,9 +64,10 @@
           <span class="muted" data-page></span>
           <button class="button button-secondary" type="button" data-next>Next</button>
         </div>
+        <button type="button" class="button cart-jump" data-cart-jump aria-controls="current-order">View order</button>
       </section>
 
-      <section class="panel order-panel" aria-labelledby="cart-heading">
+      <section class="panel order-panel" id="current-order" aria-labelledby="cart-heading">
         <div class="section-heading">
           <h2 id="cart-heading" tabindex="-1">Current order</h2>
           <span class="item-count" data-cart-count>0 items</span>
