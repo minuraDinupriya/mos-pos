@@ -61,14 +61,17 @@ export function createCheckoutView(store) {
     const cartHeading = find('#cart-heading');
     const previous = find('[data-previous]');
     const next = find('[data-next]');
+    const productQuantities = new Map();
+    const cartJumpSummary = element('span', { className: 'cart-jump-summary', hidden: true });
+    cartJump.replaceChildren(element('span', { textContent: 'View order' }), ' ', cartJumpSummary);
 
-    function setStatus(message = '', { error = false, receipt = false } = {}) {
+    function setStatus(message = '', { error = false, receiptId } = {}) {
       checkoutStatus.textContent = message;
       checkoutStatus.dataset.error = String(error);
-      if (receipt) {
+      if (receiptId) {
         checkoutStatus.append(
           element('br'),
-          element('a', { href: '#orders', textContent: 'View receipts' }),
+          element('a', { href: `#orders/${encodeURIComponent(receiptId)}`, textContent: 'View receipt' }),
         );
       }
     }
@@ -89,7 +92,15 @@ export function createCheckoutView(store) {
       customerSelect.value = customerId;
     }
 
-    function renderProducts() {
+    function updateProductQuantities() {
+      for (const [id, indicator] of productQuantities) {
+        const quantity = cart.get(id) ?? 0;
+        indicator.textContent = quantity ? `${quantity} in order` : '';
+        indicator.hidden = quantity === 0;
+      }
+    }
+
+    function renderProducts({ transition = false } = {}) {
       const term = query.trim().toLowerCase();
       const matches = products.filter((product) =>
         (!category || product.category === category) &&
@@ -103,10 +114,15 @@ export function createCheckoutView(store) {
       previous.disabled = page === 1;
       next.disabled = page === pages;
 
+      productQuantities.clear();
       const cards = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((product) => {
         const card = cardTemplate.content.cloneNode(true);
         const picture = card.querySelector('.product-image');
         const image = picture.querySelector('img');
+        const quantity = element('span', { className: 'product-quantity', hidden: true });
+        quantity.dataset.productQuantity = '';
+        picture.append(quantity);
+        productQuantities.set(product.id, quantity);
         picture.dataset.category = product.category;
         image.src = new URL(`../images/${productImage(product)}`, import.meta.url).href;
         image.loading = 'lazy';
@@ -133,10 +149,12 @@ export function createCheckoutView(store) {
         products.length ? 'Try another search or category.' : 'Add your first item in Menu.',
         'panel empty-state',
       );
+      grid.classList.toggle('catalog-transition', transition);
       grid.replaceChildren(...(cards.length ? cards : [emptyCatalog]));
+      updateProductQuantities();
     }
 
-    function renderCart(totals, activeControl) {
+    function renderCart(totals, change) {
       let nextFocus;
       const lines = totals.lines.map((line) => {
         const row = element('div', { className: 'order-line' });
@@ -165,8 +183,9 @@ export function createCheckoutView(store) {
         details.append(controls);
         row.append(heading, details);
 
-        if (activeControl?.id === line.productId) {
-          nextFocus = activeControl.delta > 0 ? increase : decrease;
+        if (change?.id === line.productId) {
+          row.classList.add('order-line-changed');
+          if (change.fromCart) nextFocus = change.delta > 0 ? increase : decrease;
         }
         return row;
       });
@@ -179,13 +198,17 @@ export function createCheckoutView(store) {
         lines.push(emptyCart);
       }
       orderLines.replaceChildren(...lines);
+      updateProductQuantities();
       find('[data-cart-count]').textContent = itemCount(totals.itemCount);
-      cartJump.textContent = totals.itemCount ? `View order (${totals.itemCount})` : 'View order';
+      cartJumpSummary.hidden = totals.itemCount === 0;
+      cartJumpSummary.textContent = totals.itemCount
+        ? `${itemCount(totals.itemCount)} · ${formatMoney(totals.totalCents)}`
+        : '';
       find('[data-subtotal]').textContent = formatMoney(totals.subtotalCents);
       find('[data-discount]').textContent = `${totals.discountCents ? '−' : ''}${formatMoney(totals.discountCents)}`;
       find('[data-total]').textContent = formatMoney(totals.totalCents);
       placeOrder.disabled = totals.itemCount === 0;
-      if (activeControl) (nextFocus ?? cartHeading).focus({ preventScroll: true });
+      if (change?.fromCart) (nextFocus ?? cartHeading).focus({ preventScroll: true });
     }
 
     function changeQuantity(id, delta, fromCart = false) {
@@ -197,7 +220,7 @@ export function createCheckoutView(store) {
       try {
         const totals = calculateCart(products, cartItems(changed));
         cart = changed;
-        renderCart(totals, fromCart ? { id, delta } : undefined);
+        renderCart(totals, { id, delta, fromCart });
         setStatus();
         announce.textContent = `${itemCount(totals.itemCount)} in the current order. Total ${formatMoney(totals.totalCents)}.`;
       } catch (error) {
@@ -213,20 +236,22 @@ export function createCheckoutView(store) {
       });
       button.setAttribute('aria-pressed', String(category === name));
       button.addEventListener('click', () => {
+        if (category === name && page === 1) return;
         category = name;
         page = 1;
         for (const option of categoryList.children) {
           option.setAttribute('aria-pressed', String(option === button));
         }
-        renderProducts();
+        renderProducts({ transition: true });
       });
       categoryList.append(button);
     }
 
-    function changePage(delta, direction) {
+    function changePage(delta) {
       page += delta;
-      renderProducts();
-      if (direction.disabled) (delta > 0 ? previous : next).focus();
+      renderProducts({ transition: true });
+      grid.querySelector('.add-button')?.focus({ preventScroll: true });
+      grid.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
 
     search.value = query;
@@ -235,8 +260,8 @@ export function createCheckoutView(store) {
       page = 1;
       renderProducts();
     });
-    previous.addEventListener('click', () => changePage(-1, previous));
-    next.addEventListener('click', () => changePage(1, next));
+    previous.addEventListener('click', () => changePage(-1));
+    next.addEventListener('click', () => changePage(1));
     customerSelect.addEventListener('change', () => { customerId = customerSelect.value; });
     cartJump.addEventListener('click', () => cartHeading.focus());
 
@@ -249,7 +274,7 @@ export function createCheckoutView(store) {
         customerId = '';
         customerSelect.value = '';
         renderCart(calculateCart(products, []));
-        setStatus(`Order ${order.id} saved · ${formatMoney(order.totalCents)}`, { receipt: true });
+        setStatus(`Order ${order.id} saved · ${formatMoney(order.totalCents)}`, { receiptId: order.id });
         checkoutStatus.querySelector('a').focus();
       } catch (error) {
         setStatus(error.message, { error: true });
